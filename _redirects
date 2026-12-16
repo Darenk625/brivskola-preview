@@ -1,0 +1,36 @@
+# Перенаправления со старых адресов brivskola.lv на новые страницы (формат Netlify / Cloudflare Pages).
+# На других хостингах используйте файл .htaccess (Apache) или настройте то же самое в панели хостинга.
+#
+# ВАЖНО: не добавляйте сюда правила вида «/kontakti → /kontakti.html» (адрес без .html на тот же файл).
+# Cloudflare Pages сам открывает kontakti.html по адресу /kontakti и убирает «.html» из адреса,
+# поэтому такое правило зациклит страницу. В .htaccess (Apache) такие правила нужны и они там есть.
+/index.php               /                          301
+/par-mums.php            /par-mums.html             301
+/skolotaji.php           /skolotaji.html            301
+/maksa-par-macibam.php   /macibu-maksa.html         301
+/kontakti.php            /kontakti.html             301
+/ka-norit-talmaciba.php  /ka-norit-macibas.html     301
+/ka-norit-talmaciba      /ka-norit-macibas.html     301
+/maksa-par-macibam       /macibu-maksa.html         301
+/macibu-programma.php    /macibu-programma.html     301
+/dokumenti.php           /dokumenti.html            301
+/absolventi.php          /                          301
+/absolventi              /                          301
+/lapa.php                /docs/PRIVATUMA_POLITIKA.pdf 301
+/lapa                    /docs/PRIVATUMA_POLITIKA.pdf 301
+/_paldies/               /paldies.html              301
+/_paldies                /paldies.html              301
+/_thanks/                /paldies.html              301
+/_thanks                 /paldies.html              301
+/paldies-par-pieteikumu.php /paldies.html           301
+/kontakty.php            /ru/kontakti.html          301
+/stoimost-obucheniya.php /ru/macibu-maksa.html      301
+
+# Русские страницы старого сайта
+/ru/index.php            /ru/                       301
+/ru/o-nas.php            /ru/par-mums.html          301
+/ru/uchitelya.php        /ru/skolotaji.html         301
+/ru/kontakty.php         /ru/kontakti.html          301
+/ru/stoimost-obucheniya.php /ru/macibu-maksa.html   301
+/ru/kak-prohodit-distancionnoe-obuchenie.php /ru/ka-norit-macibas.html 301
+/ru/spasibo-za-zayavku.php /ru/paldies.html         301
