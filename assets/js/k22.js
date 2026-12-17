@@ -3,7 +3,7 @@ const doc=document.documentElement;
 // Keep the WhatsApp shortcut clear of the contact action, inline application and step controls.
 const protectedControls=Array.from(document.querySelector('main .contact-list')
  ? document.querySelectorAll('main .lead-form button[type=submit]')
- : document.querySelectorAll('.blok6__apply, .journey__dots, .study-compare__panel'));
+ : document.querySelectorAll('.blok6__apply, .signup .lead-form, .journey__dots, .study-compare__panel'));
 const chatFloat=protectedControls.length&&document.querySelector('.footer .wa');
 if(chatFloat){
  let contactFrame=0;

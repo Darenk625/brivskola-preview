@@ -677,12 +677,13 @@ function scrollSchedule(read) {
       burger.setAttribute("aria-label", open ? X.menuClose : X.menuOpen);
       nav.classList.toggle("is-open", open);
     }
-    // К22.2: pointer behavior unchanged; keyboard focus must stay in visible UI.
+    // Каждый раз открываем меню с первого действия, включая повторное открытие с клавиатуры.
     var bar = burger.closest(".topbar");
-    burger.addEventListener("click", function (e) {
+    burger.addEventListener("click", function () {
       var open = burger.getAttribute("aria-expanded") !== "true";
       setOpen(open);
-      if (open && e.detail === 0) {
+      if (open) {
+        nav.scrollTop = 0;
         var links = $$('a[href],button:not([disabled])', nav);
         var first = links.find(function (item) {return item.getClientRects().length && getComputedStyle(item).visibility === "visible";});
         if (first) first.focus({preventScroll:true});
@@ -964,7 +965,7 @@ function scrollSchedule(read) {
         if (part.type === "month") month = Number(part.value);
       });
       if (!day || !month) return;
-      el.textContent = lv ? day + ". " + M[month - 1] + " (pēc Rīgas laika)" : day + " " + M[month - 1] + " (по рижскому времени)";
+      el.textContent = day + (lv ? ". " : " ") + M[month - 1];
       el.dataset.shownEnd = String(end);
     });
   }
@@ -1132,7 +1133,7 @@ function scrollSchedule(read) {
         }
         quickPhone.addEventListener("input", clearQuickError);
         quickPhone.addEventListener("change", clearQuickError);
-        quickPhone.addEventListener("blur", function () { groupNationalInput(quickPhone); });
+        bindPhoneFormat(quickPhone);
         quick.addEventListener("submit", function (e) {
           e.preventDefault();
           var phone = parseNationalPhone(quickPhone.value);
@@ -1428,7 +1429,7 @@ function scrollSchedule(read) {
       x.type = "button"; x.className = "perfask__x"; x.setAttribute("aria-label", P.close); x.title = P.close; x.textContent = "×";
       row.appendChild(yes); row.appendChild(no); box.appendChild(x); box.appendChild(wrap); box.appendChild(row); body.appendChild(box);
       // К22.2: keep both consent choices but avoid sitting on top of required controls.
-      var coverControls = $$(".hero__cta a,.hero__cta button,.hero__terms,.quick-apply input,.quick-apply button,.offer a,.offer button,.signup input,.signup select,.signup button,main .lead-form input:not([type=hidden]):not(.hp),main .lead-form select,main .lead-form button,main .lead-form a,.contact-list a");
+      var coverControls = $$(".hero__cta a,.hero__cta button,.hero__terms,.quick-apply input,.quick-apply button,.offer a,.offer button,.blok6__apply,.signup .enrol-choice,.signup input,.signup select,.signup button,main .lead-form input:not([type=hidden]):not(.hp),main .lead-form select,main .lead-form button,main .lead-form a,.contact-list a");
       var coverFrame = 0, stopped = false, heroGuard = null, coverRO = null, lastInset = 0, revealFocused = false;
       var appearTimer = 0, openedManually = false;
       var scrollRoot = document.documentElement;
@@ -1454,7 +1455,7 @@ function scrollSchedule(read) {
         var outside = active && !box.contains(active), focusCovered = false;
         if (outside && active.matches(":focus-visible") && active.getClientRects().length && !active.closest("dialog[open]")) {
           var q = active.getBoundingClientRect(), dy = Math.ceil(q.bottom + 10 - p.top);
-          if (mayReveal && covers(q) && dy > 0 && q.top - dy >= 8 && !active.closest(".topbar,.dock,.wa")) {
+          if (mayReveal && covers(q) && dy > 0 && q.top - dy >= 8 && !active.closest(".topbar,.dock,.wa,.blok6__apply")) {
             window.scrollBy({top:dy,behavior:"instant"});
             q = active.getBoundingClientRect();
           }
@@ -1585,7 +1586,25 @@ function scrollSchedule(read) {
     var phone = parseNationalPhone(input.value);
     if (!phone.issue) input.value = groupNationalPhone(phone.number);
   }
-  function enrolState(form) {
+  function bindPhoneFormat(input) {
+    // Autofill может вернуть весь номер, несмотря на tel-national. При обычном
+    // наборе не трогаем курсор и не отбрасываем часть ещё не проверенной строки.
+    function format() { groupNationalInput(input); }
+    input.addEventListener("input", function (event) {
+      if (!event.isComposing && (!event.inputType || event.inputType === "insertReplacementText" ||
+          event.inputType === "insertFromPaste")) format();
+    });
+    input.addEventListener("change", format);
+    input.addEventListener("blur", format);
+  }
+  function enrolNineMessage(group) {
+    var notice = $("[data-enrol-nine-notice]", group);
+    if (!notice) return;
+    notice.textContent = document.documentElement.lang === "ru"
+      ? "Нельзя пройти 9-й и 10-й классы за один год."
+      : "9. un 10. klasi nevar apgūt vienā gadā.";
+  }
+  function enrolState(form, fromChange) {
     var group = $("[data-enrol-choice]", form);
     if (!group) return null;
     var active = $("input[name=temps]:checked", group), mode = active ? active.value : "regular";
@@ -1593,7 +1612,14 @@ function scrollSchedule(read) {
     var current = $("input[name=classStart]:checked", group), start = current ? Number(current.value) : 0;
     var skip = $('input[name=classStart][value=""]', group);
     var resetAtLastGrade = paired && start === 12;
-    if (resetAtLastGrade) { skip.checked = true; start = 0; }
+    var resetAtNinthGrade = paired && start === 9;
+    if (resetAtLastGrade || resetAtNinthGrade) { skip.checked = true; start = 0; }
+    var nine = $('input[name=classStart][value="9"]', group);
+    var notice = $("[data-enrol-nine-notice]", group);
+    if (paired) nine.setAttribute("aria-disabled", "true");
+    else nine.removeAttribute("aria-disabled");
+    if (notice && (fromChange || !paired)) notice.textContent = "";
+    if (resetAtNinthGrade) enrolNineMessage(group);
     var ru = document.documentElement.lang === "ru";
     var twelve = $('input[name=classStart][value="12"]', group), hint = $(".enrol-hint", group);
     twelve.disabled = paired; hint.hidden = !paired;
@@ -1611,7 +1637,7 @@ function scrollSchedule(read) {
     var gradeText = start ? (ru ? (paired ? "классы " : "класс ") + grade : (paired ? start + ". un " + (start + 1) + ". klase" : grade + ". klase")) : "";
     var live = $("[data-enrol-live]", group);
     var spoken = resetAtLastGrade
-      ? (ru ? "Выбор сброшен. Выберите первый класс от 7-го до 11-го." : "Izvēle ir notīrīta. Izvēlies pirmo klasi no 7. līdz 11. klasei.")
+      ? (ru ? "Выбор сброшен. Выберите 7-й, 8-й, 10-й или 11-й класс." : "Izvēle ir notīrīta. Izvēlies 7., 8., 10. vai 11. klasi.")
       : start ? modeText + ", " + gradeText : "";
     if (live.textContent !== spoken) live.textContent = spoken;
     return { mode: mode, text: modeText + (gradeText ? ", " + gradeText : "") };
@@ -1664,6 +1690,57 @@ function scrollSchedule(read) {
       (dialog || window).scrollBy({ top: delta, behavior: noMotion ? "instant" : "smooth" });
     });
   }
+  // Fit the certificate form in the visible area, not behind a sticky header
+  // or the soft keyboard. Never pin the page or follow ordinary scrolling.
+  function frameCertificateForm(form) {
+    var feature = form.closest(".blok6__feature");
+    if (!feature) return;
+    var viewport = window.visualViewport, bar = $(".topbar"), timer, target;
+    var control = "input[name=name], input[name=tel], input[name=temps], input[name=classStart]";
+    function fit() {
+      if (!target || target.disabled || !target.getClientRects().length || (viewport && viewport.scale > 1.05)) return;
+      var top = viewport ? viewport.offsetTop : 0;
+      var end = top + (viewport ? viewport.height : window.innerHeight);
+      if (bar && /^(?:sticky|fixed)$/.test(getComputedStyle(bar).position))
+        top = Math.max(top, bar.getBoundingClientRect().bottom);
+      var gap = Math.min(12 * remK(), (end - top) / 12);
+      var bottom = end - gap;
+      top += gap;
+      if (bottom <= top) return;
+      var card = form.getBoundingClientRect(), area = card;
+      if (card.height > bottom - top) {
+        area = target.closest(".field").getBoundingClientRect();
+        if (area.height > bottom - top) area = (target.closest("label") || target).getBoundingClientRect();
+      }
+      var radius = parseFloat(getComputedStyle(feature).borderBottomLeftRadius) || 0;
+      var limit = feature.getBoundingClientRect().bottom - radius - 2 - end;
+      var ideal = card.top + (card.height - (bottom - top)) / 2 - top;
+      // The city ends *below* the viewport. If the keyboard leaves too little
+      // room, the active control (including its label and error) wins.
+      var delta = Math.max(area.bottom - bottom, Math.min(ideal, limit, area.top - top));
+      if (Math.abs(delta) < 2) return;
+      var instant = document.documentElement.classList.contains("calm") ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({top:delta, behavior:instant ? "instant" : "smooth"});
+    }
+    function cancel() { clearTimeout(timer); target = null; }
+    function schedule(e) {
+      if (!e.target.matches(control)) return;
+      target = e.target;
+      clearTimeout(timer);
+      timer = setTimeout(fit, 45);
+    }
+    form.addEventListener("focusin", schedule);
+    form.addEventListener("click", schedule); // Safari may not focus a radio on tap.
+    form.addEventListener("focusout", cancel);
+    window.addEventListener("wheel", cancel, {passive:true});
+    window.addEventListener("touchmove", cancel, {passive:true});
+    (viewport || window).addEventListener("resize", function () {
+      if (!target) return;
+      clearTimeout(timer);
+      timer = setTimeout(fit, 110);
+    }, {passive:true});
+  }
   function revealLeadResult(ok) {
     var title = $("b", ok);
     title.tabIndex = -1;
@@ -1700,7 +1777,7 @@ function scrollSchedule(read) {
       if (!nameI || !telI) return;
       var busy = false;
       telI.addEventListener("input", function () { if (telI.getAttribute("aria-invalid") === "true") setErr(telI, ""); });
-      telI.addEventListener("blur", function () { groupNationalInput(telI); });
+      bindPhoneFormat(telI);
       nameI.addEventListener("input", function () { if (nameI.getAttribute("aria-invalid") === "true") setErr(nameI, ""); });
       function clearAfterEdit() {
         if (!form.classList.contains("is-done")) clearLeadResult(form);
@@ -1761,10 +1838,23 @@ function scrollSchedule(read) {
           });
       });
       armForm(form);
+      frameCertificateForm(form);
       var group = $("[data-enrol-choice]", form);
       if (group) {
         group.hidden = false;
-        group.addEventListener("change", function () { enrolState(form); });
+        var notice = document.createElement("p");
+        notice.setAttribute("data-enrol-nine-notice", "");
+        notice.setAttribute("role", "status");
+        notice.setAttribute("aria-atomic", "true");
+        notice.className = "enrol-nine-notice";
+        $("[data-enrol-grade-set]", group).appendChild(notice);
+        group.addEventListener("click", function (event) {
+          var hit = event.target.closest(".enrol-grade");
+          if (!hit || !$('input[value="9"][aria-disabled="true"]', hit)) return;
+          event.preventDefault();
+          enrolNineMessage(group);
+        });
+        group.addEventListener("change", function () { enrolState(form, true); });
         enrolState(form);
       }
     });
