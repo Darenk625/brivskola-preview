@@ -238,44 +238,6 @@ function init(ctl) {
   var cx = 0, cy = 0, LIFT = 1.1, ZOOM = 0.85;
   function smooth(t) { return t * t * (3 - 2 * t); }
 
-  // Fit the revealed steps in the existing perspective, not by fading out the canvas edges.
-  var followPos = camera.position.clone(), viewPoint = new THREE.Vector3(), fitShift = new THREE.Vector3();
-  function frameDesktop() {
-    var ySlope = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 0.90;
-    var xSlope = ySlope * camera.aspect;
-    if (!(xSlope > 0 && ySlope > 0)) return;
-    camera.updateMatrixWorld(true);
-    var xLo = -Infinity, xHi = Infinity, yLo = -Infinity, yHi = Infinity, near = 0;
-    function includeBox(center, w, h, d) {
-      for (var x = -1; x <= 1; x += 2) for (var y = -1; y <= 1; y += 2) for (var z = -1; z <= 1; z += 2) {
-        viewPoint.set(center.x + x*w, center.y + y*h, center.z + z*d).applyMatrix4(camera.matrixWorldInverse);
-        xLo = Math.max(xLo, viewPoint.x + xSlope * viewPoint.z);
-        xHi = Math.min(xHi, viewPoint.x - xSlope * viewPoint.z);
-        yLo = Math.max(yLo, viewPoint.y + ySlope * viewPoint.z);
-        yHi = Math.min(yHi, viewPoint.y - ySlope * viewPoint.z);
-        near = Math.max(near, viewPoint.z + camera.near);
-      }
-    }
-    plats.forEach(function (p, i) {
-      if (!p.mesh.visible) return;
-      var k = p.mesh.scale.x, last = i === N - 1;
-      includeBox(p.mesh.position, k * (last ? 1.6 : 1.35), k * (last ? 0.30 : 0.275), k * (last ? finishDepth/2 : 1.2));
-    });
-    includeBox(pawn.position, 0.86, 0.81, 0.75);
-    // Make room for the cap and diploma as their step grows, before they appear.
-    var lastScale = smooth(Math.min(1, 2 * plats[N - 1].show));
-    if (lastScale > 0) {
-      includeBox(cap.position, 1.22 * lastScale, 0.74 * lastScale, 1.22 * lastScale);
-      includeBox(diploma.position, 0.85 * lastScale, 0.42 * lastScale, 0.85 * lastScale);
-    }
-    // Move back only as far as the frame requires. Keep the look direction and perspective.
-    var pull = Math.max(near, (xLo - xHi) / (2 * xSlope), (yLo - yHi) / (2 * ySlope));
-    var offsetX = THREE.MathUtils.clamp(0, xLo - pull * xSlope, xHi + pull * xSlope);
-    var offsetY = THREE.MathUtils.clamp(0, yLo - pull * ySlope, yHi + pull * ySlope);
-    camera.position.add(fitShift.set(offsetX, offsetY, pull).applyQuaternion(camera.quaternion));
-    camera.updateMatrixWorld(true);
-  }
-
   stage.run(function (t, dt) {
     // Текущий прыжок завершается до начала следующего; цель можно менять сколько угодно.
     if (stage.reduce) { step = goal; phase = 1; }
@@ -357,11 +319,9 @@ function init(ctl) {
     lookAt.lerp(targetLook, 1 - Math.exp(-dt * 4));
     cx += (pointer.x - cx) * 0.05; cy += (pointer.y - cy) * 0.05;
     camPos.set(lookAt.x + (3.0 + cx * 1.2) * side * ZOOM + (portrait ? 1 : 0), lookAt.y + (portrait ? 8.5 : 6.4 * ZOOM) - cy * 0.6, lookAt.z + (portrait ? 14 : 10.5 * ZOOM));   // К18: ZOOM < 1 — ступени крупнее в кадре
-    followPos.lerp(camPos, 1 - Math.exp(-dt * 3.5));
-    camera.position.copy(followPos);
+    camera.position.lerp(camPos, 1 - Math.exp(-dt * 3.5));
     camera.lookAt(lookAt);
-    frameDesktop();
-    cameraMoving = lookAt.distanceTo(targetLook) > 0.01 || followPos.distanceTo(camPos) > 0.02 || Math.abs(pointer.x - cx) > 0.02 || Math.abs(pointer.y - cy) > 0.02;
+    cameraMoving = lookAt.distanceTo(targetLook) > 0.01 || camera.position.distanceTo(camPos) > 0.02 || Math.abs(pointer.x - cx) > 0.02 || Math.abs(pointer.y - cy) > 0.02;
     }
     // шапочка и диплом «просыпаются» на финише
     var end = shown > 0.985;

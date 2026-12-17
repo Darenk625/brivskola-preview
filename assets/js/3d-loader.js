@@ -31,7 +31,7 @@
   var small = compactJourney || window.matchMedia("(pointer: coarse)").matches;
   var cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
   if (!reduce && compactJourney && cores >= 4 && mem >= 3 && "WebGL2RenderingContext" in window) {
-    lazy("journey3d", "./journey3d.js", 420);
+    lazy("journey3d", "./journey3d.js?v=ba1d8bca01", 420);
   }
   // Existing desktop/other-scene policy is unchanged.
   if (perf !== 3) return;
@@ -63,5 +63,5 @@
   if (!small && !reduce) lazy("hero3d", "./hero3d.js");        // человечки стоят под первым экраном (в первом экране теперь фото)
   if (!small && !reduce) lazy("prize3d", "./prize3d.js");
   var strong = cores > 4 && mem > 3 && !window.matchMedia("(max-width: 900px)").matches && !window.matchMedia("(pointer: coarse)").matches;
-  if (!reduce && strong) lazy("journey3d", "./journey3d.js", 1500);
+  if (!reduce && strong) lazy("journey3d", "./journey3d.js?v=ba1d8bca01", 1500);
 })();
