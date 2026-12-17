@@ -2017,6 +2017,10 @@ body[data-page="paldies"] .dock { grid-template-columns: 1fr 1fr; }
   .hero .hero__photo::after { background: linear-gradient(to bottom, #320975 0, rgba(50, 9, 117, .5) calc(var(--hdr, 4rem) + 0.625rem), rgba(50, 9, 117, 0) calc(var(--hdr, 4rem) + 4.375rem)), linear-gradient(to top, #320975 0, #320975 22%, rgba(50, 9, 117, .82) 36%, rgba(50, 9, 117, 0) 58%); }
   .hero__intro { -webkit-mask-image: linear-gradient(to right, transparent, black 9%, black 84%, transparent), linear-gradient(to top, transparent, black 9%); mask-image: linear-gradient(to right, transparent, black 9%, black 84%, transparent), linear-gradient(to top, transparent, black 9%); }
 }
+/* На телефоне не прячем макушку за непрозрачной шапкой. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero .hero__photo img { top: calc(var(--hdr, 4rem) - .375rem); }
+}
 /* п.6: на телефоне вместо нижней панели «Zvanīt / WhatsApp / Pieteikties» — только круглая иконка WhatsApp справа внизу */
 @media (max-width: 900px) {
   body { padding-bottom: 0; }
@@ -3601,7 +3605,7 @@ html.calm .enrol-choice :is(.enrol-tempo span,.enrol-grade span) { transition:no
   padding: .8rem .85rem .65rem;
   border: 1px solid #9777ca;
   border-radius: 1.12rem;
-  background: linear-gradient(128deg,rgb(57 33 106 / .93),rgb(48 17 94 / .93) 73%);
+  background: linear-gradient(128deg,rgb(57 33 106 / .88),rgb(48 17 94 / .88) 73%);
   color: #fff;
   box-shadow: 0 .45rem 1.35rem #220c5247;
   overflow-wrap: anywhere;

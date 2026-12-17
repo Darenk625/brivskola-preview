@@ -1690,55 +1690,100 @@ function scrollSchedule(read) {
       (dialog || window).scrollBy({ top: delta, behavior: noMotion ? "instant" : "smooth" });
     });
   }
-  // Fit the certificate form in the visible area, not behind a sticky header
-  // or the soft keyboard. Never pin the page or follow ordinary scrolling.
+  // Frame the card on a desktop or when choosing classes. With a soft keyboard
+  // open, let the browser scroll first and reveal only a still-covered input.
   function frameCertificateForm(form) {
     var feature = form.closest(".blok6__feature");
     if (!feature) return;
-    var viewport = window.visualViewport, bar = $(".topbar"), timer, target;
-    var control = "input[name=name], input[name=tel], input[name=temps], input[name=classStart]";
-    function fit() {
-      if (!target || target.disabled || !target.getClientRects().length || (viewport && viewport.scale > 1.05)) return;
+    var viewport = window.visualViewport, bar = $(".topbar"), timer, expiry, target, typingSince;
+    var touch = matchMedia("(pointer: coarse)");
+    var text = "input[name=name], input[name=tel]";
+    var control = text + ", input[name=temps], input[name=classStart]";
+    function bounds() {
+      if (!target || target.disabled || !target.getClientRects().length || (viewport && viewport.scale > 1.05)) return null;
       var top = viewport ? viewport.offsetTop : 0;
       var end = top + (viewport ? viewport.height : window.innerHeight);
       if (bar && /^(?:sticky|fixed)$/.test(getComputedStyle(bar).position))
         top = Math.max(top, bar.getBoundingClientRect().bottom);
-      var gap = Math.min(12 * remK(), (end - top) / 12);
-      var bottom = end - gap;
-      top += gap;
-      if (bottom <= top) return;
+      return end > top ? {top:top, end:end} : null;
+    }
+    function fitCard() {
+      var visible = bounds();
+      if (!visible) return;
+      var gap = Math.min(12 * remK(), (visible.end - visible.top) / 12);
+      var top = visible.top + gap, bottom = visible.end - gap;
       var card = form.getBoundingClientRect(), area = card;
       if (card.height > bottom - top) {
         area = target.closest(".field").getBoundingClientRect();
         if (area.height > bottom - top) area = (target.closest("label") || target).getBoundingClientRect();
       }
       var radius = parseFloat(getComputedStyle(feature).borderBottomLeftRadius) || 0;
-      var limit = feature.getBoundingClientRect().bottom - radius - 2 - end;
+      var limit = feature.getBoundingClientRect().bottom - radius - 2 - visible.end;
       var ideal = card.top + (card.height - (bottom - top)) / 2 - top;
-      // The city ends *below* the viewport. If the keyboard leaves too little
-      // room, the active control (including its label and error) wins.
       var delta = Math.max(area.bottom - bottom, Math.min(ideal, limit, area.top - top));
       if (Math.abs(delta) < 2) return;
       var instant = document.documentElement.classList.contains("calm") ||
         matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollBy({top:delta, behavior:instant ? "instant" : "smooth"});
     }
-    function cancel() { clearTimeout(timer); target = null; }
-    function schedule(e) {
-      if (!e.target.matches(control)) return;
-      target = e.target;
+    function cancel() {
       clearTimeout(timer);
-      timer = setTimeout(fit, 45);
+      clearTimeout(expiry);
+      target = null;
+      typingSince = 0;
+    }
+    function fitTypingInput() {
+      if (target !== document.activeElement) { cancel(); return; }
+      var visible = bounds();
+      if (!visible) return;
+      var field = (target.closest(".phone-entry") || target).getBoundingClientRect();
+      if (field.top >= visible.top - 1 && field.bottom <= visible.end + 1) return;
+      var gap = Math.min(6 * remK(), Math.max(0, (visible.end - visible.top - field.height) / 2));
+      var delta = field.top < visible.top || field.height > visible.end - visible.top
+        ? field.top - visible.top - gap : field.bottom - visible.end + gap;
+      if (Math.abs(delta) < 2) return;
+      // Instant and one-shot: do not compete with the keyboard's animation or
+      // let our own scroll/viewport events trigger another correction.
+      cancel();
+      window.scrollBy({top:delta, behavior:"instant"});
+    }
+    function settleTyping() {
+      clearTimeout(timer);
+      // Wait out the initial keyboard transition, then use the latest visual
+      // viewport (including iOS's offset), after browser movement has settled.
+      timer = setTimeout(fitTypingInput, Math.max(150, typingSince + 320 - performance.now()));
+    }
+    function schedule(e) {
+      var next = e.target;
+      if (!next.matches(control)) return;
+      if (touch.matches && next.matches(text)) {
+        if (next !== document.activeElement || (typingSince && target === next)) return;
+        cancel();
+        target = next;
+        typingSince = performance.now();
+        expiry = setTimeout(cancel, 1250);
+        settleTyping();
+        return;
+      }
+      cancel();
+      target = next;
+      timer = setTimeout(fitCard, 45);
+    }
+    function onTypingViewport() {
+      if (typingSince) settleTyping();
     }
     form.addEventListener("focusin", schedule);
     form.addEventListener("click", schedule); // Safari may not focus a radio on tap.
     form.addEventListener("focusout", cancel);
     window.addEventListener("wheel", cancel, {passive:true});
     window.addEventListener("touchmove", cancel, {passive:true});
+    window.addEventListener("scroll", onTypingViewport, {passive:true});
+    if (viewport) viewport.addEventListener("scroll", onTypingViewport, {passive:true});
     (viewport || window).addEventListener("resize", function () {
       if (!target) return;
+      if (typingSince) { settleTyping(); return; }
       clearTimeout(timer);
-      timer = setTimeout(fit, 110);
+      timer = setTimeout(fitCard, 110);
     }, {passive:true});
   }
   function revealLeadResult(ok) {

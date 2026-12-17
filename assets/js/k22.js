@@ -125,7 +125,7 @@ if(amount&&'MutationObserver' in window){
  ob.observe(amount,{subtree:true,characterData:true,childList:true});
 }
 })();
-/* A site tip, never an enrolment event. Homepages only and once per page. */
+/* A rotating site tip, never an enrolment event. Homepages only. */
 (function () {
   const panel = document.querySelector('.blok6__apply');
   const main = document.querySelector('main');
@@ -143,7 +143,13 @@ if(amount&&'MutationObserver' in window){
   card.className = 'admissions-tip';
   card.setAttribute('aria-label', copy[0]);
   const title = document.createElement('strong');
-  title.textContent = copy[1][Math.floor(Math.random() * copy[1].length)];
+  let lastTip = -1;
+  function nextTip() {
+    const pool = copy[1];
+    lastTip = lastTip < 0 ? Math.floor(Math.random() * pool.length)
+      : (lastTip + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    title.textContent = pool[lastTip];
+  }
   const link = document.createElement('a');
   link.href = '#pieteikuma-forma';
   link.textContent = copy[2];
@@ -154,7 +160,7 @@ if(amount&&'MutationObserver' in window){
   card.append(title, link, close);
 
   let armed = false, done = false, frame = 0, priorFocus = null;
-  let due = 18000, started = 0, delay = 0;
+  let due = 4500, started = 0, delay = 0;
   let remaining = 5000, readingSince = 0, dismissTimer = 0, pointerOver = false;
   function syncDismiss() {
     if (done || !card.isConnected) return;
@@ -168,13 +174,23 @@ if(amount&&'MutationObserver' in window){
       readingSince = performance.now();
       dismissTimer = setTimeout(() => {
         dismissTimer = 0;
-        if (document.visibilityState !== 'hidden' && !pointerOver && !card.contains(document.activeElement)) stop();
+        if (document.visibilityState !== 'hidden' && !pointerOver && !card.contains(document.activeElement)) rearm();
         else remaining = 0;
       }, remaining);
     }
   }
   const observer = new MutationObserver(queue);
-  const expires = setTimeout(() => { if (!card.isConnected) stop(); }, 180000);
+  function rearm() {
+    if (done) return;
+    clearTimeout(dismissTimer);
+    dismissTimer = 0;
+    remaining = 5000;
+    pointerOver = false;
+    armed = false;
+    card.remove();
+    due = 30000 + Math.floor(Math.random() * 90001);
+    armWhenVisible();
+  }
   function armWhenVisible() {
     if (done || armed) { syncDismiss(); queue(); return; }
     if (document.visibilityState === 'hidden') {
@@ -194,7 +210,7 @@ if(amount&&'MutationObserver' in window){
       target.focus({preventScroll:true});
     }
     observer.disconnect();
-    clearTimeout(delay); clearTimeout(expires); clearTimeout(dismissTimer);
+    clearTimeout(delay); clearTimeout(dismissTimer);
     listeners.abort();
     cancelAnimationFrame(frame);
     card.remove();
@@ -216,8 +232,9 @@ if(amount&&'MutationObserver' in window){
     const interrupt = !fit.matches || cramped || editing || overlay;
     const blocked = passed || interrupt || forms.some(near) || near(footer);
     if (card.isConnected) {
-      if (interrupt && !card.contains(document.activeElement)) stop();
-    } else if (!blocked && !location.hash && scrollY >= Math.min(540, Math.max(220, innerHeight * .52))) {
+      if (interrupt && !card.contains(document.activeElement)) rearm();
+    } else if (!blocked && !location.hash) {
+      nextTip();
       panel.tabIndex = -1;
       if (!panel.hasAttribute('aria-label')) panel.setAttribute('aria-label', ru ? 'Заявка на обучение' : 'Pieteikums mācībām');
       main.before(card);
