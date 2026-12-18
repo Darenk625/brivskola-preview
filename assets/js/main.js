@@ -1597,14 +1597,7 @@ function scrollSchedule(read) {
     input.addEventListener("change", format);
     input.addEventListener("blur", format);
   }
-  function enrolNineMessage(group) {
-    var notice = $("[data-enrol-nine-notice]", group);
-    if (!notice) return;
-    notice.textContent = document.documentElement.lang === "ru"
-      ? "Нельзя пройти 9-й и 10-й классы за один год."
-      : "9. un 10. klasi nevar apgūt vienā gadā.";
-  }
-  function enrolState(form, fromChange) {
+  function enrolState(form) {
     var group = $("[data-enrol-choice]", form);
     if (!group) return null;
     var active = $("input[name=temps]:checked", group), mode = active ? active.value : "regular";
@@ -1612,14 +1605,7 @@ function scrollSchedule(read) {
     var current = $("input[name=classStart]:checked", group), start = current ? Number(current.value) : 0;
     var skip = $('input[name=classStart][value=""]', group);
     var resetAtLastGrade = paired && start === 12;
-    var resetAtNinthGrade = paired && start === 9;
-    if (resetAtLastGrade || resetAtNinthGrade) { skip.checked = true; start = 0; }
-    var nine = $('input[name=classStart][value="9"]', group);
-    var notice = $("[data-enrol-nine-notice]", group);
-    if (paired) nine.setAttribute("aria-disabled", "true");
-    else nine.removeAttribute("aria-disabled");
-    if (notice && (fromChange || !paired)) notice.textContent = "";
-    if (resetAtNinthGrade) enrolNineMessage(group);
+    if (resetAtLastGrade) { skip.checked = true; start = 0; }
     var ru = document.documentElement.lang === "ru";
     var twelve = $('input[name=classStart][value="12"]', group), hint = $(".enrol-hint", group);
     twelve.disabled = paired; hint.hidden = !paired;
@@ -1637,7 +1623,7 @@ function scrollSchedule(read) {
     var gradeText = start ? (ru ? (paired ? "классы " : "класс ") + grade : (paired ? start + ". un " + (start + 1) + ". klase" : grade + ". klase")) : "";
     var live = $("[data-enrol-live]", group);
     var spoken = resetAtLastGrade
-      ? (ru ? "Выбор сброшен. Выберите 7-й, 8-й, 10-й или 11-й класс." : "Izvēle ir notīrīta. Izvēlies 7., 8., 10. vai 11. klasi.")
+      ? (ru ? "Выбор сброшен. Выберите класс с 7-го по 11-й." : "Izvēle ir notīrīta. Izvēlies no 7. līdz 11. klasei.")
       : start ? modeText + ", " + gradeText : "";
     if (live.textContent !== spoken) live.textContent = spoken;
     return { mode: mode, text: modeText + (gradeText ? ", " + gradeText : "") };
@@ -1887,19 +1873,7 @@ function scrollSchedule(read) {
       var group = $("[data-enrol-choice]", form);
       if (group) {
         group.hidden = false;
-        var notice = document.createElement("p");
-        notice.setAttribute("data-enrol-nine-notice", "");
-        notice.setAttribute("role", "status");
-        notice.setAttribute("aria-atomic", "true");
-        notice.className = "enrol-nine-notice";
-        $("[data-enrol-grade-set]", group).appendChild(notice);
-        group.addEventListener("click", function (event) {
-          var hit = event.target.closest(".enrol-grade");
-          if (!hit || !$('input[value="9"][aria-disabled="true"]', hit)) return;
-          event.preventDefault();
-          enrolNineMessage(group);
-        });
-        group.addEventListener("change", function () { enrolState(form, true); });
+        group.addEventListener("change", function () { enrolState(form); });
         enrolState(form);
       }
     });
