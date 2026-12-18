@@ -3084,8 +3084,8 @@ main > .hero {
 .lead-form .field input[name="name"] { border:1px solid var(--form-stroke); }
 .lead-form .field input[name="name"]:focus { outline:2px solid #6237a9; outline-offset:2px; box-shadow:none; }
 .lead-form .field input[name="name"][aria-invalid="true"] { border-color:#af174e; }
-.phone-entry { display:flex; align-items:center; gap:0; min-inline-size:0; width:100%; min-height:3rem; padding-inline-start:.85rem; border:1px solid var(--form-stroke); border-radius:.9rem; background:#fff; color:#32224d; }
-.phone-entry__prefix { flex:none; padding-inline-end:.65rem; border-inline-end:1px solid #d5cbe6; font-weight:650; user-select:none; }
+.phone-entry { display:flex; align-items:center; gap:0; min-inline-size:0; width:100%; min-height:3rem; padding-inline-start:.85rem; border:1px solid transparent; border-radius:.9rem; background:#f3f1f8; color:#32224d; }
+.phone-entry__prefix { flex:none; padding-inline-end:.25rem; font-weight:650; user-select:none; }
 .phone-entry:focus-within { outline:2px solid #6237a9; outline-offset:2px; }
 .phone-entry:has(.phone-entry__input[aria-invalid="true"]) { border-color:#af174e; box-shadow:inset 0 0 0 1px #af174e; }
 .field .phone-entry input.phone-entry__input, .quick-apply__card .phone-entry input.phone-entry__input { flex:1 1 0; min-inline-size:0; height:auto; min-height:3rem; padding:.45rem .7rem; border:0; border-radius:0 .9rem .9rem 0; color:#211638; background:transparent; box-shadow:none; outline:0; }
@@ -3098,7 +3098,7 @@ main :is(a,button).btn[data-open-apply]:is(:active,:hover,:focus-visible) { box-
 .enrol-band .blok6__apply { max-width:min(100%,55rem); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem 1.25rem; padding:0; margin:0 auto; border:0; border-radius:0; box-shadow:none; background:none; color:inherit; }
 .enrol-band .field label,.enrol-band .lead-form__note,.enrol-band .form-js-fallback,.enrol-band .form-js-fallback a,.enrol-band .lead-form__note a { color:#f9f4ff; }
 .enrol-band .field__err { color:#ffcbdc; }
-.enrol-band .phone-entry { background:#f6f0fc; }
+.enrol-band .phone-entry { background:#f3edf9; }
 .enrol-band .phone-entry:focus-within { outline-color:#d6b7ff; }
 .enrol-band form > .btn { grid-column:1 / -1; width:100%; max-width:none; align-self:auto; margin:0; }
 .enrol-band .form-js-fallback { margin:0; }
@@ -3795,8 +3795,3 @@ html.calm .akademija-snow { display:none; }
 }
 
 
-/* A restricted starting grade may still be the second grade (8–9). */
-.enrol-choice .enrol-grade:not(.enrol-grade--paired) input[aria-disabled=true] + span { opacity:.62; cursor:not-allowed; border-style:dashed; }
-.enrol-nine-notice { margin:.6rem 0 0; padding:.45rem .7rem; border:1px solid currentColor; border-radius:.6rem; color:#fff; background:#422268; font-size:.875em; line-height:1.35; }
-.enrol-nine-notice:empty { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); margin:0; padding:0; border:0; }
-@media (forced-colors:active) { .enrol-nine-notice { color:CanvasText; background:Canvas; } }
