@@ -132,8 +132,8 @@ if(amount&&'MutationObserver' in window){
   if (!panel || !main || !document.querySelector('.study-compare')) return;
   const ru = document.documentElement.lang === 'ru';
   const copy = ru
-    ? ['Пример', 'К форме заявки', 'Закрыть уведомление']
-    : ['Piemērs', 'Uz pieteikuma formu', 'Aizvērt paziņojumu'];
+    ? ['К форме заявки', 'Закрыть уведомление']
+    : ['Uz pieteikuma formu', 'Aizvērt paziņojumu'];
   const names = [
     ['Робертс', 'Roberts'],
     ['Рихардс', 'Rihards'],
@@ -168,7 +168,6 @@ if(amount&&'MutationObserver' in window){
   const fit = matchMedia('(min-width: 17.5rem) and (min-height: 27rem)');
   const card = document.createElement('aside');
   card.className = 'admissions-tip';
-  card.setAttribute('aria-label', ru ? 'Вымышленный пример поступления' : 'Izdomāts uzņemšanas piemērs');
   const label = document.createElement('span');
   label.className = 'admissions-tip__label';
   label.textContent = copy[0];
