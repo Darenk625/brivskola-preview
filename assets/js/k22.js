@@ -132,8 +132,35 @@ if(amount&&'MutationObserver' in window){
   if (!panel || !main || !document.querySelector('.study-compare')) return;
   const ru = document.documentElement.lang === 'ru';
   const copy = ru
-    ? ['Пример', ['Робертс', 'Рихардс', 'Даниелс', 'Густавс', 'Маркусс', 'Артурс'], 'К форме заявки', 'Закрыть уведомление']
-    : ['Piemērs', ['Roberts', 'Rihards', 'Daniels', 'Gustavs', 'Markuss', 'Artūrs'], 'Uz pieteikuma formu', 'Aizvērt paziņojumu'];
+    ? ['Пример', 'К форме заявки', 'Закрыть уведомление']
+    : ['Piemērs', 'Uz pieteikuma formu', 'Aizvērt paziņojumu'];
+  const names = [
+    ['Робертс', 'Roberts'],
+    ['Рихардс', 'Rihards'],
+    ['Даниелс', 'Daniels'],
+    ['Густавс', 'Gustavs'],
+    ['Маркусс', 'Markuss'],
+    ['Артурс', 'Artūrs'],
+    ['Эмилс', 'Emīls'],
+    ['Мартиньш', 'Mārtiņš'],
+    ['Кристапс', 'Kristaps'],
+    ['Томс', 'Toms'],
+    ['Янис', 'Jānis'],
+    ['Микс', 'Miks'],
+    ['Анна', 'Anna', true],
+    ['Эмилия', 'Emīlija', true],
+    ['Элина', 'Elīna', true],
+    ['Лаура', 'Laura', true],
+    ['Лаума', 'Lauma', true],
+    ['Марта', 'Marta', true],
+    ['Агнесе', 'Agnese', true],
+    ['Лига', 'Līga', true],
+    ['Даце', 'Dace', true],
+    ['Илзе', 'Ilze', true],
+    ['Криста', 'Krista', true],
+    ['София', 'Sofija', true],
+  ];
+  const grades = [7, 8, 9, 10, 11, 12];
   const forms = [...document.querySelectorAll('main form')];
   const footer = document.querySelector('.footer');
   const nav = document.querySelector('.nav');
@@ -146,20 +173,27 @@ if(amount&&'MutationObserver' in window){
   label.className = 'admissions-tip__label';
   label.textContent = copy[0];
   const title = document.createElement('strong');
-  let lastTip = -1;
+  let lastName = -1, lastGrade = -1;
+  function randomIndex(size, previous) {
+    if (previous < 0) return Math.floor(Math.random() * size);
+    const index = Math.floor(Math.random() * (size - 1));
+    return index >= previous ? index + 1 : index;
+  }
   function nextTip() {
-    const pool = copy[1];
-    lastTip = lastTip < 0 ? Math.floor(Math.random() * pool.length)
-      : (lastTip + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
-    const name = pool[lastTip];
-    title.textContent = ru ? `${name} поступил в 9-й класс` : `${name} iestājās 9. klasē`;
+    lastName = randomIndex(names.length, lastName);
+    lastGrade = randomIndex(grades.length, lastGrade);
+    const [nameRU, nameLV, feminine] = names[lastName];
+    const grade = grades[lastGrade];
+    title.textContent = ru
+      ? `${nameRU} ${feminine ? 'поступила' : 'поступил'} в ${grade}-й класс`
+      : `${nameLV} iestājās ${grade}. klasē`;
   }
   const link = document.createElement('a');
   link.href = '#pieteikuma-forma';
-  link.textContent = copy[2];
+  link.textContent = copy[1];
   const close = document.createElement('button');
   close.type = 'button';
-  close.setAttribute('aria-label', copy[3]);
+  close.setAttribute('aria-label', copy[2]);
   close.textContent = '×';
   card.append(label, title, link, close);
 
