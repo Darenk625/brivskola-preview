@@ -125,15 +125,15 @@ if(amount&&'MutationObserver' in window){
  ob.observe(amount,{subtree:true,characterData:true,childList:true});
 }
 })();
-/* A rotating site tip, never an enrolment event. Homepages only. */
+/* Fictional admissions examples with a visible label. Homepages only. */
 (function () {
   const panel = document.querySelector('.blok6__apply');
   const main = document.querySelector('main');
   if (!panel || !main || !document.querySelector('.study-compare')) return;
   const ru = document.documentElement.lang === 'ru';
   const copy = ru
-    ? ['Поступление', ['Как поступить в 10-й класс?', 'Как поступить в 9-й класс?', 'Как поступить в 11-й класс?'], 'К форме заявки', 'Закрыть уведомление']
-    : ['Uzņemšana', ['Kā iestāties 10. klasē?', 'Kā iestāties 9. klasē?', 'Kā iestāties 11. klasē?'], 'Uz pieteikuma formu', 'Aizvērt paziņojumu'];
+    ? ['Пример', ['Робертс', 'Рихардс', 'Даниелс', 'Густавс', 'Маркусс', 'Артурс'], 'К форме заявки', 'Закрыть уведомление']
+    : ['Piemērs', ['Roberts', 'Rihards', 'Daniels', 'Gustavs', 'Markuss', 'Artūrs'], 'Uz pieteikuma formu', 'Aizvērt paziņojumu'];
   const forms = [...document.querySelectorAll('main form')];
   const footer = document.querySelector('.footer');
   const nav = document.querySelector('.nav');
@@ -141,14 +141,18 @@ if(amount&&'MutationObserver' in window){
   const fit = matchMedia('(min-width: 17.5rem) and (min-height: 27rem)');
   const card = document.createElement('aside');
   card.className = 'admissions-tip';
-  card.setAttribute('aria-label', copy[0]);
+  card.setAttribute('aria-label', ru ? 'Вымышленный пример поступления' : 'Izdomāts uzņemšanas piemērs');
+  const label = document.createElement('span');
+  label.className = 'admissions-tip__label';
+  label.textContent = copy[0];
   const title = document.createElement('strong');
   let lastTip = -1;
   function nextTip() {
     const pool = copy[1];
     lastTip = lastTip < 0 ? Math.floor(Math.random() * pool.length)
       : (lastTip + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
-    title.textContent = pool[lastTip];
+    const name = pool[lastTip];
+    title.textContent = ru ? `${name} поступил в 9-й класс` : `${name} iestājās 9. klasē`;
   }
   const link = document.createElement('a');
   link.href = '#pieteikuma-forma';
@@ -157,7 +161,7 @@ if(amount&&'MutationObserver' in window){
   close.type = 'button';
   close.setAttribute('aria-label', copy[3]);
   close.textContent = '×';
-  card.append(title, link, close);
+  card.append(label, title, link, close);
 
   let armed = false, done = false, frame = 0, priorFocus = null;
   let due = 4500, started = 0, delay = 0;
@@ -202,13 +206,9 @@ if(amount&&'MutationObserver' in window){
   }
   const listeners = new AbortController();
   const options = {signal: listeners.signal, passive: true};
-  function stop(restore = false) {
+  function stop() {
     if (done) return;
     done = true;
-    if (restore && card.contains(document.activeElement)) {
-      const target = priorFocus?.isConnected && priorFocus !== document.body ? priorFocus : main;
-      target.focus({preventScroll:true});
-    }
     observer.disconnect();
     clearTimeout(delay); clearTimeout(dismissTimer);
     listeners.abort();
@@ -249,9 +249,16 @@ if(amount&&'MutationObserver' in window){
   card.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { pointerOver = true; syncDismiss(); } });
   card.addEventListener('pointerleave', () => { pointerOver = false; syncDismiss(); });
   card.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); stop(true); }
+    if (e.key === 'Escape') { e.preventDefault(); dismissExample(); }
   });
-  close.addEventListener('click', () => stop(true));
+  function dismissExample() {
+    if (card.contains(document.activeElement)) {
+      const target = priorFocus?.isConnected && priorFocus !== document.body ? priorFocus : main;
+      target.focus({preventScroll:true});
+    }
+    rearm();
+  }
+  close.addEventListener('click', dismissExample);
   link.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     e.preventDefault();
